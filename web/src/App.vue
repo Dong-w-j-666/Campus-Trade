@@ -12,6 +12,9 @@ let unreadTimer = null
 
 const initials = computed(() => session.user?.realName?.slice(-2) || '同学')
 const isMarket = computed(() => route.name === 'home')
+const isModerator = computed(() =>
+  ['ADMIN', 'AUDITOR'].includes(session.user?.roleCode)
+)
 const unreadLabel = computed(() => (unreadCount.value > 99 ? '99+' : unreadCount.value))
 
 onMounted(() => {
@@ -94,6 +97,9 @@ function closeMobile() {
             <span v-if="unreadCount" class="nav-unread">{{ unreadLabel }}</span>
           </RouterLink>
           <RouterLink to="/my-goods" @click="closeMobile">我的发布</RouterLink>
+          <RouterLink v-if="isModerator" to="/admin/reports" @click="closeMobile">
+            审核台
+          </RouterLink>
 
           <div class="mobile-account">
             <template v-if="session.user">

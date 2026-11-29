@@ -16,11 +16,29 @@ const buying = ref(false)
 const buyError = ref('')
 const remark = ref('')
 const reputation = ref(null)
+const reportOpen = ref(false)
+const reportType = ref('虚假描述')
+const reportEvidence = ref('')
+const reportBusy = ref(false)
+const reportError = ref('')
+const reportNotice = ref('')
+
+const reportTypes = [
+  '违禁品',
+  '虚假描述',
+  '交易欺诈',
+  '侵权盗图',
+  '恶意定价',
+  '其他'
+]
 
 const isOwner = computed(
   () => session.user && goods.value && session.user.id === goods.value.seller.id
 )
 const canBuy = computed(
+  () => goods.value?.status === 'ON_SALE' && session.user && !isOwner.value
+)
+const canReport = computed(
   () => goods.value?.status === 'ON_SALE' && session.user && !isOwner.value
 )
 
@@ -33,6 +51,8 @@ async function loadGoods() {
   loading.value = true
   error.value = ''
   reputation.value = null
+  reportOpen.value = false
+  reportNotice.value = ''
   try {
     goods.value = await api.get(`/goods/${route.params.id}`)
     activeImage.value = 0
@@ -74,6 +94,45 @@ async function createOrder() {
     buyError.value = requestError.message
   } finally {
     buying.value = false
+  }
+}
+
+function openReport() {
+  if (!session.user) {
+    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  reportType.value = '虚假描述'
+  reportEvidence.value = ''
+  reportError.value = ''
+  reportOpen.value = true
+}
+
+function closeReport() {
+  if (reportBusy.value) return
+  reportOpen.value = false
+  reportError.value = ''
+}
+
+async function submitReport() {
+  if (reportEvidence.value.length > 500) {
+    reportError.value = '补充说明不能超过 500 字'
+    return
+  }
+  reportBusy.value = true
+  reportError.value = ''
+  try {
+    const report = await api.post('/reports', {
+      goodsId: goods.value.id,
+      reportType: reportType.value,
+      evidence: reportEvidence.value
+    })
+    reportOpen.value = false
+    reportNotice.value = `举报已提交，编号 RPT-${String(report.id).padStart(4, '0')}。处理结果会发送到消息中心。`
+  } catch (requestError) {
+    reportError.value = requestError.message
+  } finally {
+    reportBusy.value = false
   }
 }
 
@@ -226,6 +285,17 @@ watch(() => route.params.id, loadGoods)
             <p class="buy-note">
               提交后商品将为你保留。本版本使用沙箱支付，不产生真实扣款。
             </p>
+            <div v-if="canReport" class="report-entry">
+              <span>发现商品信息存在问题？</span>
+              <button class="text-button" type="button" @click="openReport">举报此商品</button>
+            </div>
+          </div>
+          <div v-if="reportNotice" class="success-banner compact-banner">
+            <span>✓</span>
+            <div>
+              <strong>举报已进入审核队列</strong>
+              <p>{{ reportNotice }}</p>
+            </div>
           </div>
         </aside>
       </section>
@@ -273,6 +343,74 @@ watch(() => route.params.id, loadGoods)
         </div>
         <p v-else class="reputation-empty">还没有交易评价，先完成一单再来看看吧。</p>
       </section>
+
+      <Teleport to="body">
+        <div
+          v-if="reportOpen"
+          class="report-modal-backdrop"
+          @click.self="closeReport"
+        >
+          <section
+            class="report-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-modal-title"
+          >
+            <header class="report-modal-heading">
+              <div>
+                <span class="section-index">REPORT AN ITEM</span>
+                <h2 id="report-modal-title">举报商品</h2>
+                <p>请尽量提供可核实的信息，平台会尽快处理。</p>
+              </div>
+              <button
+                class="report-modal-close"
+                type="button"
+                aria-label="关闭举报窗口"
+                @click="closeReport"
+              >
+                ×
+              </button>
+            </header>
+
+            <div class="report-target">
+              <img v-if="goods.images?.length" :src="goods.images[0]" :alt="goods.title" />
+              <span v-else>好物</span>
+              <div>
+                <strong>{{ goods.title }}</strong>
+                <small>卖家：{{ goods.seller.name }}</small>
+              </div>
+            </div>
+
+            <form class="report-form" @submit.prevent="submitReport">
+              <label class="field">
+                <span>举报类型</span>
+                <select v-model="reportType">
+                  <option v-for="type in reportTypes" :key="type" :value="type">{{ type }}</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>补充说明</span>
+                <textarea
+                  v-model="reportEvidence"
+                  rows="5"
+                  maxlength="500"
+                  placeholder="请说明具体问题，例如：商品图片与实物不符、疑似违禁物品等"
+                ></textarea>
+                <small class="field-hint">{{ reportEvidence.length }} / 500</small>
+              </label>
+              <p v-if="reportError" class="inline-error">{{ reportError }}</p>
+              <div class="report-modal-actions">
+                <button class="button button-ghost" type="button" @click="closeReport">
+                  取消
+                </button>
+                <button class="button button-dark" type="submit" :disabled="reportBusy">
+                  {{ reportBusy ? '正在提交…' : '提交举报' }}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </Teleport>
     </template>
   </div>
 </template>

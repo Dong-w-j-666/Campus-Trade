@@ -50,6 +50,12 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/admin/reports',
+      name: 'admin-reports',
+      component: () => import('./views/AdminReportsView.vue'),
+      meta: { requiresAuth: true, requiresModerator: true }
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('./views/NotFoundView.vue')
@@ -64,6 +70,12 @@ router.beforeEach(async (to) => {
       name: 'login',
       query: { redirect: to.fullPath }
     }
+  }
+  if (
+    to.meta.requiresModerator &&
+    !['ADMIN', 'AUDITOR'].includes(session.user?.roleCode)
+  ) {
+    return { name: 'home' }
   }
   return true
 })
