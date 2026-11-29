@@ -97,8 +97,8 @@ function closeMobile() {
             <span v-if="unreadCount" class="nav-unread">{{ unreadLabel }}</span>
           </RouterLink>
           <RouterLink to="/my-goods" @click="closeMobile">我的发布</RouterLink>
-          <RouterLink v-if="isModerator" to="/admin/reports" @click="closeMobile">
-            审核台
+          <RouterLink v-if="isModerator" to="/admin" @click="closeMobile">
+            管理中心
           </RouterLink>
 
           <div class="mobile-account">

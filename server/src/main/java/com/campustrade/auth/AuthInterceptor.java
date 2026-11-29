@@ -14,9 +14,11 @@ public class AuthInterceptor implements HandlerInterceptor {
     public static final String SESSION_COOKIE = "CT_SESSION";
 
     private final TokenService tokenService;
+    private final AccountStatusService accountStatusService;
 
-    public AuthInterceptor(TokenService tokenService) {
+    public AuthInterceptor(TokenService tokenService, AccountStatusService accountStatusService) {
         this.tokenService = tokenService;
+        this.accountStatusService = accountStatusService;
     }
 
     @Override
@@ -29,6 +31,11 @@ public class AuthInterceptor implements HandlerInterceptor {
                     || method.getBeanType().isAnnotationPresent(LoginRequired.class);
             if (loginRequired && request.getAttribute(CurrentUser.REQUEST_ATTRIBUTE) == null) {
                 throw ApiException.unauthorized();
+            }
+            if (loginRequired
+                    && request.getAttribute(CurrentUser.REQUEST_ATTRIBUTE) instanceof Long userId
+                    && !accountStatusService.isActive(userId)) {
+                throw ApiException.forbidden("账号已被冻结，请联系平台管理员");
             }
         }
         return true;

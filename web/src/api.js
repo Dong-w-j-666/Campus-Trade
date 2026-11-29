@@ -54,6 +54,9 @@ export const api = {
   post(path, body) {
     return request(path, { method: 'POST', body })
   },
+  put(path, body) {
+    return request(path, { method: 'PUT', body })
+  },
   upload(path, file) {
     const form = new FormData()
     form.append('file', file)

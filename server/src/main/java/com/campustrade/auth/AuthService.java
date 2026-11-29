@@ -99,6 +99,9 @@ public class AuthService {
         if (users.isEmpty()) {
             throw ApiException.unauthorized();
         }
+        if (!"ACTIVE".equals(users.getFirst().status())) {
+            throw ApiException.forbidden("账号已被冻结，请联系平台管理员");
+        }
         return toView(users.getFirst());
     }
 
